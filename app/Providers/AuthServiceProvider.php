@@ -5,7 +5,9 @@ namespace App\Providers;
 use App\Auth\ApotekUserProvider;
 use App\Models\ObatKeluar;
 use App\Models\ObatMasuk;
+use App\Models\KoreksiStok;
 use App\Models\Pengguna;
+use App\Policies\KoreksiStokPolicy;
 use App\Policies\ObatKeluarPolicy;
 use App\Policies\ObatMasukPolicy;
 use App\Services\PermissionService;
@@ -23,6 +25,7 @@ class AuthServiceProvider extends ServiceProvider
     protected $policies = [
         ObatKeluar::class => ObatKeluarPolicy::class,
         ObatMasuk::class => ObatMasukPolicy::class,
+        KoreksiStok::class => KoreksiStokPolicy::class,
     ];
 
     /**

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\BatchObat;
+use App\Models\KoreksiStok;
 use App\Models\LokasiPenyimpanan;
 use App\Models\Obat;
 use App\Models\Pemasok;
@@ -238,6 +239,148 @@ class TransactionFlowTest extends TestCase
         }
     }
 
+    public function test_approved_correction_updates_stock_once_and_rejects_later_decisions(): void
+    {
+        $warehouse = $this->createUser('gudang', [['koreksi_stok', 'INSERT']]);
+        $pharmacist = $this->createUser('apoteker', [['koreksi_stok', 'UPDATE']]);
+        $otherWarehouse = $this->createUser('gudang-lain', [['koreksi_stok', 'INSERT']]);
+        $medicine = $this->createMedicine();
+        $location = $this->createLocation();
+        $batch = $this->createBatch($medicine, $location, 'CORR-APPROVE', 7);
+        $data = [
+            'id_batch' => $batch->id_batch,
+            'jumlah_baru' => 12,
+            'alasan' => 'Hasil hitung fisik',
+        ];
+
+        $this->actingAs($warehouse)
+            ->post(route('backend.koreksi-stok.store'), $data)
+            ->assertSessionHasNoErrors();
+
+        $koreksi = KoreksiStok::query()->firstOrFail();
+        $this->assertSame('diajukan', $koreksi->status);
+        $this->assertSame($warehouse->id_pengguna, $koreksi->diajukan_oleh);
+        $this->assertNull($koreksi->disetujui_oleh);
+        $this->assertNull($koreksi->tgl_persetujuan);
+        $this->assertSame(7, $batch->fresh()->jumlah_stok);
+        $this->assertSame(1, DB::table('log_aktivitas')->count());
+
+        $this->get(route('backend.koreksi-stok.show', $koreksi))
+            ->assertOk()
+            ->assertSee('Hasil hitung fisik');
+        $this->actingAs($otherWarehouse)
+            ->get(route('backend.koreksi-stok.index'))
+            ->assertOk()
+            ->assertDontSee('CORR-APPROVE');
+        $this->actingAs($pharmacist)
+            ->get(route('backend.koreksi-stok.index'))
+            ->assertOk()
+            ->assertSee('CORR-APPROVE');
+
+        $this->post(route('backend.koreksi-stok.decide', $koreksi), ['status' => 'disetujui'])
+            ->assertSessionHasNoErrors();
+
+        $koreksi->refresh();
+        $this->assertSame('disetujui', $koreksi->status);
+        $this->assertSame($pharmacist->id_pengguna, $koreksi->disetujui_oleh);
+        $this->assertNotNull($koreksi->tgl_persetujuan);
+        $this->assertSame(12, $batch->fresh()->jumlah_stok);
+        $this->assertSame(2, DB::table('log_aktivitas')->count());
+        $this->assertDatabaseHas('log_aktivitas', [
+            'tindakan' => 'AJUKAN_KOREKSI',
+            'objek' => 'koreksi_stok',
+        ]);
+        $this->assertDatabaseHas('log_aktivitas', [
+            'tindakan' => 'KOREKSI_DISETUJUI',
+            'objek' => 'koreksi_stok',
+        ]);
+
+        $this->from(route('backend.koreksi-stok.show', $koreksi))
+            ->post(route('backend.koreksi-stok.decide', $koreksi), ['status' => 'ditolak'])
+            ->assertRedirect(route('backend.koreksi-stok.show', $koreksi))
+            ->assertSessionHasErrors('status');
+
+        $this->from(route('backend.koreksi-stok.show', $koreksi))
+            ->post(route('backend.koreksi-stok.decide', $koreksi), ['status' => 'diajukan'])
+            ->assertRedirect(route('backend.koreksi-stok.show', $koreksi))
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame(12, $batch->fresh()->jumlah_stok);
+        $this->assertSame(2, DB::table('log_aktivitas')->count());
+    }
+
+    public function test_rejected_correction_logs_the_decision_without_changing_stock(): void
+    {
+        $warehouse = $this->createUser('gudang', [['koreksi_stok', 'INSERT']]);
+        $pharmacist = $this->createUser('apoteker', [['koreksi_stok', 'UPDATE']]);
+        $medicine = $this->createMedicine();
+        $location = $this->createLocation();
+        $batch = $this->createBatch($medicine, $location, 'CORR-REJECT', 5);
+
+        $this->actingAs($warehouse)
+            ->post(route('backend.koreksi-stok.store'), [
+                'id_batch' => $batch->id_batch,
+                'jumlah_baru' => 0,
+                'alasan' => 'Pengajuan untuk ditolak',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $koreksi = KoreksiStok::query()->firstOrFail();
+        $this->actingAs($pharmacist)
+            ->post(route('backend.koreksi-stok.decide', $koreksi), ['status' => 'ditolak'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('ditolak', $koreksi->fresh()->status);
+        $this->assertSame($pharmacist->id_pengguna, $koreksi->fresh()->disetujui_oleh);
+        $this->assertNotNull($koreksi->fresh()->tgl_persetujuan);
+        $this->assertSame(5, $batch->fresh()->jumlah_stok);
+        $this->assertSame(2, DB::table('log_aktivitas')->count());
+        $this->assertDatabaseHas('log_aktivitas', [
+            'tindakan' => 'KOREKSI_DITOLAK',
+            'objek' => 'koreksi_stok',
+        ]);
+    }
+
+    public function test_only_authorized_roles_can_create_view_and_decide_corrections(): void
+    {
+        $warehouse = $this->createUser('gudang', [['koreksi_stok', 'INSERT']]);
+        $pharmacist = $this->createUser('apoteker', [['koreksi_stok', 'UPDATE']]);
+        $cashier = $this->createUser('kasir', [['obat', 'SELECT']]);
+        $medicine = $this->createMedicine();
+        $location = $this->createLocation();
+        $batch = $this->createBatch($medicine, $location, 'CORR-AUTH', 3);
+
+        $this->actingAs($pharmacist)
+            ->get(route('backend.koreksi-stok.create'))
+            ->assertForbidden();
+        $this->actingAs($cashier)
+            ->get(route('backend.koreksi-stok.index'))
+            ->assertForbidden();
+        $this->actingAs($warehouse)
+            ->from(route('backend.koreksi-stok.create'))
+            ->post(route('backend.koreksi-stok.store'), [
+                'id_batch' => 999,
+                'jumlah_baru' => -1,
+                'alasan' => str_repeat('x', 256),
+            ])
+            ->assertRedirect(route('backend.koreksi-stok.create'))
+            ->assertSessionHasErrors(['id_batch', 'jumlah_baru', 'alasan']);
+
+        $this->post(route('backend.koreksi-stok.store'), [
+            'id_batch' => $batch->id_batch,
+            'jumlah_baru' => 4,
+            'alasan' => 'Menunggu keputusan apoteker',
+        ])->assertSessionHasNoErrors();
+
+        $koreksi = KoreksiStok::query()->firstOrFail();
+        $this->post(route('backend.koreksi-stok.decide', $koreksi), ['status' => 'disetujui'])
+            ->assertForbidden();
+
+        $this->assertSame('diajukan', $koreksi->fresh()->status);
+        $this->assertSame(3, $batch->fresh()->jumlah_stok);
+        $this->assertSame(1, DB::table('log_aktivitas')->count());
+    }
+
     private function createUser(string $roleName, array $permissions): Pengguna
     {
         $roleId = DB::table('peran')->insertGetId([
@@ -313,6 +456,15 @@ class TransactionFlowTest extends TestCase
         DB::unprepared("CREATE TRIGGER test_log_keluar AFTER INSERT ON obat_keluar
             BEGIN INSERT INTO log_aktivitas (id_pengguna, tindakan, objek, hasil)
             VALUES (NEW.id_pengguna, 'INSERT', 'obat_keluar', 'berhasil'); END");
+        DB::unprepared("CREATE TRIGGER test_koreksi_stok AFTER UPDATE ON koreksi_stok
+            WHEN NEW.status = 'disetujui' AND OLD.status <> 'disetujui'
+            BEGIN UPDATE batch_obat SET jumlah_stok = NEW.jumlah_baru WHERE id_batch = NEW.id_batch; END");
+        DB::unprepared("CREATE TRIGGER test_log_koreksi_ajukan AFTER INSERT ON koreksi_stok
+            BEGIN INSERT INTO log_aktivitas (id_pengguna, tindakan, objek, hasil)
+            VALUES (NEW.diajukan_oleh, 'AJUKAN_KOREKSI', 'koreksi_stok', 'berhasil'); END");
+        DB::unprepared("CREATE TRIGGER test_log_koreksi_putus AFTER UPDATE ON koreksi_stok
+            BEGIN INSERT INTO log_aktivitas (id_pengguna, tindakan, objek, hasil)
+            VALUES (NEW.disetujui_oleh, 'KOREKSI_' || upper(NEW.status), 'koreksi_stok', 'berhasil'); END");
     }
 
     private function createSchema(): void
@@ -418,6 +570,18 @@ class TransactionFlowTest extends TestCase
             $table->string('tindakan', 30);
             $table->string('objek', 50);
             $table->string('hasil', 20)->default('berhasil');
+        });
+
+        Schema::create('koreksi_stok', function (Blueprint $table) {
+            $table->increments('id_koreksi');
+            $table->unsignedInteger('id_batch');
+            $table->integer('jumlah_baru');
+            $table->string('alasan', 255);
+            $table->unsignedInteger('diajukan_oleh');
+            $table->dateTime('tgl_pengajuan')->nullable();
+            $table->string('status', 20)->default('diajukan');
+            $table->unsignedInteger('disetujui_oleh')->nullable();
+            $table->dateTime('tgl_persetujuan')->nullable();
         });
     }
 }

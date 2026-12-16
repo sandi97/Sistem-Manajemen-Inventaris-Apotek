@@ -3,6 +3,7 @@
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\BatchObatController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\KoreksiStokController;
 use App\Http\Controllers\LokasiController;
 use App\Http\Controllers\ObatKeluarController;
 use App\Http\Controllers\ObatMasukController;
@@ -137,4 +138,18 @@ Route::middleware(['auth', 'account.active'])->prefix('backend')->name('backend.
         ->name('obat-keluar.store');
     Route::get('obat-keluar/{obatKeluar}/struk', [ObatKeluarController::class, 'receipt'])
         ->name('obat-keluar.receipt');
+
+    Route::get('koreksi-stok/create', [KoreksiStokController::class, 'create'])
+        ->middleware('permission:koreksi_stok,INSERT')
+        ->name('koreksi-stok.create');
+    Route::get('koreksi-stok', [KoreksiStokController::class, 'index'])
+        ->name('koreksi-stok.index');
+    Route::post('koreksi-stok', [KoreksiStokController::class, 'store'])
+        ->middleware('permission:koreksi_stok,INSERT')
+        ->name('koreksi-stok.store');
+    Route::post('koreksi-stok/{koreksiStok}/keputusan', [KoreksiStokController::class, 'decide'])
+        ->middleware('permission:koreksi_stok,UPDATE')
+        ->name('koreksi-stok.decide');
+    Route::get('koreksi-stok/{koreksiStok}', [KoreksiStokController::class, 'show'])
+        ->name('koreksi-stok.show');
 });

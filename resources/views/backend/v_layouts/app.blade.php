@@ -230,6 +230,14 @@ waves-dark sidebar-link"
                                 </a>
                             </li>
                         @endcan
+                        @can('viewAny', \App\Models\KoreksiStok::class)
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link"
+                                    href="{{ route('backend.koreksi-stok.index') }}" aria-expanded="false">
+                                    <i class="mdi mdi-clipboard-check"></i><span class="hide-menu">Koreksi Stok</span>
+                                </a>
+                            </li>
+                        @endcan
                         @can('viewAny', \App\Models\ObatKeluar::class)
                             <li class="sidebar-item">
                                 <a class="sidebar-link waves-effect waves-dark sidebar-link"
