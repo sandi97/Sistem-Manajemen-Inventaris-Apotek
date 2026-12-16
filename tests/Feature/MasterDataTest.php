@@ -203,6 +203,22 @@ class MasterDataTest extends TestCase
             ->assertSessionHasErrors('kode_lokasi');
     }
 
+    public function test_warehouse_cannot_access_the_cashier_pos(): void
+    {
+        $warehouse = $this->createUser('gudang', [
+            ['obat', 'SELECT'],
+            ['obat_keluar', 'INSERT'],
+            ['detail_obat_keluar', 'INSERT'],
+        ]);
+
+        $this->actingAs($warehouse)
+            ->get(route('backend.pos'))
+            ->assertForbidden();
+
+        $this->get(route('backend.obat-keluar.index'))
+            ->assertForbidden();
+    }
+
     public function test_purchasing_role_can_create_and_update_suppliers_but_not_manage_medicines(): void
     {
         $buyer = $this->createUser('pembelian', [

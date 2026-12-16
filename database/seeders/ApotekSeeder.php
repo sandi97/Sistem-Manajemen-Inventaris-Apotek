@@ -95,6 +95,9 @@ class ApotekSeeder extends Seeder
             ['id_izin' => 27, 'id_peran' => 3, 'objek' => 'lokasi_penyimpanan', 'tindakan' => 'INSERT', 'catatan' => 'tambah lokasi penyimpanan'],
             ['id_izin' => 28, 'id_peran' => 3, 'objek' => 'lokasi_penyimpanan', 'tindakan' => 'UPDATE', 'catatan' => 'ubah lokasi penyimpanan'],
             ['id_izin' => 29, 'id_peran' => 4, 'objek' => 'pemasok', 'tindakan' => 'SELECT', 'catatan' => 'lihat data pemasok'],
+            ['id_izin' => 30, 'id_peran' => 3, 'objek' => 'obat', 'tindakan' => 'SELECT', 'catatan' => 'pilih obat untuk penerimaan'],
+            ['id_izin' => 31, 'id_peran' => 3, 'objek' => 'pemasok', 'tindakan' => 'SELECT', 'catatan' => 'pilih pemasok untuk penerimaan'],
+            ['id_izin' => 32, 'id_peran' => 3, 'objek' => 'batch_obat', 'tindakan' => 'INSERT', 'catatan' => 'buat batch melalui penerimaan'],
         ]);
 
         DB::table('batch_obat')->insert([

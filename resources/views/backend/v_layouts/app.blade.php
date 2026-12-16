@@ -213,6 +213,31 @@ waves-dark sidebar-link"
                                 </a>
                             </li>
                         @endcan
+                        @if (Auth::user()->can('apotek-permission', ['obat_masuk', 'SELECT']) ||
+                                Auth::user()->can('apotek-permission', ['obat_masuk', 'INSERT']))
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link"
+                                    href="{{ route('backend.obat-masuk.index') }}" aria-expanded="false">
+                                    <i class="mdi mdi-truck-delivery"></i><span class="hide-menu">Penerimaan</span>
+                                </a>
+                            </li>
+                        @endif
+                        @can('apotek-pos')
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link"
+                                    href="{{ route('backend.pos') }}" aria-expanded="false">
+                                    <i class="mdi mdi-cart"></i><span class="hide-menu">POS Kasir</span>
+                                </a>
+                            </li>
+                        @endcan
+                        @can('viewAny', \App\Models\ObatKeluar::class)
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link"
+                                    href="{{ route('backend.obat-keluar.index') }}" aria-expanded="false">
+                                    <i class="mdi mdi-receipt"></i><span class="hide-menu">Penjualan</span>
+                                </a>
+                            </li>
+                        @endcan
                     </ul>
                 </nav>
                 <!-- End Sidebar navigation -->

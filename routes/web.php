@@ -4,6 +4,8 @@ use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\BatchObatController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\LokasiController;
+use App\Http\Controllers\ObatKeluarController;
+use App\Http\Controllers\ObatMasukController;
 use App\Http\Controllers\ObatController;
 use App\Http\Controllers\PemasokController;
 use App\Http\Controllers\PenggunaController;
@@ -89,4 +91,50 @@ Route::middleware(['auth', 'account.active'])->prefix('backend')->name('backend.
     Route::get('batch-obat', [BatchObatController::class, 'index'])
         ->middleware('permission:batch_obat,SELECT')
         ->name('batch-obat.index');
+
+    Route::get('obat-masuk', [ObatMasukController::class, 'index'])
+        ->name('obat-masuk.index');
+    Route::get('obat-masuk/create', [ObatMasukController::class, 'create'])
+        ->middleware([
+            'permission:obat_masuk,INSERT',
+            'permission:detail_obat_masuk,INSERT',
+            'permission:batch_obat,INSERT',
+            'permission:obat,SELECT',
+            'permission:pemasok,SELECT',
+            'permission:lokasi_penyimpanan,SELECT',
+        ])
+        ->name('obat-masuk.create');
+    Route::post('obat-masuk', [ObatMasukController::class, 'store'])
+        ->middleware([
+            'permission:obat_masuk,INSERT',
+            'permission:detail_obat_masuk,INSERT',
+            'permission:batch_obat,INSERT',
+            'permission:obat,SELECT',
+            'permission:pemasok,SELECT',
+            'permission:lokasi_penyimpanan,SELECT',
+        ])
+        ->name('obat-masuk.store');
+    Route::get('obat-masuk/{obatMasuk}', [ObatMasukController::class, 'show'])
+        ->name('obat-masuk.show');
+
+    Route::get('pos', [ObatKeluarController::class, 'create'])
+        ->middleware([
+            'can:apotek-pos',
+            'permission:obat,SELECT',
+            'permission:obat_keluar,INSERT',
+            'permission:detail_obat_keluar,INSERT',
+        ])
+        ->name('pos');
+    Route::get('obat-keluar', [ObatKeluarController::class, 'index'])
+        ->name('obat-keluar.index');
+    Route::post('obat-keluar', [ObatKeluarController::class, 'store'])
+        ->middleware([
+            'can:apotek-pos',
+            'permission:obat,SELECT',
+            'permission:obat_keluar,INSERT',
+            'permission:detail_obat_keluar,INSERT',
+        ])
+        ->name('obat-keluar.store');
+    Route::get('obat-keluar/{obatKeluar}/struk', [ObatKeluarController::class, 'receipt'])
+        ->name('obat-keluar.receipt');
 });
