@@ -10,7 +10,7 @@
     <meta name="author" content="">
     <!-- Favicon icon -->
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('image/icon_univ_bsi.png') }}">
-    <title>tokoonline</title>
+    <title>Sistem Inventaris Apotek</title>
     <!-- Custom CSS -->
     <link rel="stylesheet" type="text/css" href="{{ asset('backend/extralibs/multicheck/multicheck.css') }}">
     <link href="{{ asset('backend/libs/datatables.net-bs4/css/dataTables.bootstrap4.css') }}" rel="stylesheet">
@@ -136,20 +136,14 @@ sidebartoggler waves-effect waves-light" href="javascript:void(0)"
                         <!-- ========================================================== -->
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle text-muted waves-effect waves-dark pro-pic"
-                                href="" data-toggle="dropdown" aria-haspopup="true" ariaexpanded="false">
-                                @if (Auth::user()->foto)
-                                    <img src="{{ asset('storage/img-user/' . Auth::user()->foto) }}" alt="user"
-                                        class="rounded-circle" width="31">
-                                @else
-                                    <img src="{{ asset('storage/img-user/img-default.jpg') }}" alt="user"
-                                        class="rounded-circle" width="31">
-                                @endif
+                                href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                <span class="rounded-circle bg-info text-white p-2">
+                                    {{ strtoupper(substr(Auth::user()->nama_pengguna, 0, 1)) }}
+                                </span>
                             </a>
                             <div class="dropdown-menu dropdown-menu-right user-dd animated">
-                                <a class="dropdown-item" href="{{ route('backend.user.edit', Auth::user()->id) }}"><i
-                                        class="ti-user m-r-5 m-l-5"></i> Profil
-                                    Saya</a>
-                                <a class="dropdown-item" href=""
+                                <span class="dropdown-item-text">{{ Auth::user()->nama_pengguna }}</span>
+                                <a class="dropdown-item" href="#"
                                     onclick="event.preventDefault(); document.getElementById('keluar-app').submit();"><i
                                         class="fa fa-power-off m-r-5 m-l-5"></i> Keluar</a>
                                 <div class="dropdown-divider"></div>
@@ -179,25 +173,46 @@ waves-dark sidebar-link"
                                 href="{{ route('backend.beranda') }}" aria-expanded="false"><i
                                     class="mdi mdi-view-dashboard"></i><span class="hide-menu">Beranda</span></a>
                         </li>
-                        <li class="sidebar-item"> <a class="sidebar-link waves-effect
-waves-dark sidebar-link"
-                                href="{{ route('backend.user.index') }}" aria-expanded="false"><i
-                                    class="mdi mdi-account"></i><span class="hide-menu">User</span></a>
-                        </li>
-                        <li class="sidebar-item"> <a class="sidebar-link has-arrow waveseffect waves-dark"
-                                href="javascript:void(0)" aria-expanded="false"><i class="mdi mdishopping"></i><span
-                                    class="hide-menu">Data Produk </span></a>
-                            <ul aria-expanded="false" class="collapse first-level">
-                                <li class="sidebar-item"><a href="icon-material.html" class="sidebar-link"><i
-                                            class="mdi mdi-chevron-right"></i><span class="hide-menu"> Kategori
-                                        </span></a>
-                                </li>
-                                <li class="sidebar-item"><a href="icon-fontawesome.html" class="sidebar-link"><i
-                                            class="mdi mdi-chevron-right"></i><span class="hide-menu"> Produk
-                                        </span></a>
-                                </li>
-                            </ul>
-                        </li>
+                        @can('apotek-permission', ['pengguna', 'SELECT'])
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link"
+                                    href="{{ route('backend.pengguna.index') }}" aria-expanded="false">
+                                    <i class="mdi mdi-account"></i><span class="hide-menu">Manajemen Pengguna</span>
+                                </a>
+                            </li>
+                        @endcan
+                        @can('apotek-permission', ['obat', 'SELECT'])
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link"
+                                    href="{{ route('backend.obat.index') }}" aria-expanded="false">
+                                    <i class="mdi mdi-pill"></i><span class="hide-menu">Data Obat</span>
+                                </a>
+                            </li>
+                        @endcan
+                        @can('apotek-permission', ['lokasi_penyimpanan', 'SELECT'])
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link"
+                                    href="{{ route('backend.lokasi.index') }}" aria-expanded="false">
+                                    <i class="mdi mdi-map-marker"></i><span class="hide-menu">Lokasi Penyimpanan</span>
+                                </a>
+                            </li>
+                        @endcan
+                        @can('apotek-permission', ['pemasok', 'SELECT'])
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link"
+                                    href="{{ route('backend.pemasok.index') }}" aria-expanded="false">
+                                    <i class="mdi mdi-truck"></i><span class="hide-menu">Data Pemasok</span>
+                                </a>
+                            </li>
+                        @endcan
+                        @can('apotek-permission', ['batch_obat', 'SELECT'])
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link"
+                                    href="{{ route('backend.batch-obat.index') }}" aria-expanded="false">
+                                    <i class="mdi mdi-view-list"></i><span class="hide-menu">Persediaan per Batch</span>
+                                </a>
+                            </li>
+                        @endcan
                     </ul>
                 </nav>
                 <!-- End Sidebar navigation -->
@@ -245,7 +260,7 @@ waves-dark sidebar-link"
             <!-- footer -->
             <!-- ============================================================== -->
             <footer class="footer text-center">
-                Web Programming. Studi Kasus Toko Online <a href="https://bsi.ac.id/">Kuliah..? BSI Aja !!!</a>
+                Sistem Manajemen Inventaris Apotek
             </footer>
             <!-- ============================================================== -->
             <!-- End footer -->

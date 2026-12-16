@@ -7,19 +7,11 @@
                 <div class="card-body border-top">
                     <h5 class="card-title"> {{ $judul }}</h5>
                     <div class="alert alert-success" role="alert">
-                        <h4 class="alert-heading"> Selamat Datang, {{ Auth::user()->nama }}</h4>
-                        Aplikasi Toko Online dengan hak akses yang anda miliki sebagai
-                        <b>
-                            @if (Auth::user()->role == 1)
-                                Super Admin
-                            @elseif(Auth::user()->role == 0)
-                                Admin
-                            @endif
-                        </b>
-                        ini adalah halaman utama dari aplikasi Web Programming. Studi Kasus
-                        Toko Online.
+                        <h4 class="alert-heading">Selamat datang, {{ Auth::user()->nama_pengguna }}</h4>
+                        Peran Anda:
+                        <b>{{ Auth::user()->peran?->nama_peran ?? 'belum ditetapkan' }}</b>.
                         <hr>
-                        <p class="mb-0">Kuliah..? BSI Aja !!!</p>
+                        <p class="mb-0">Sistem Manajemen Inventaris Apotek.</p>
                     </div>
                 </div>
             </div>

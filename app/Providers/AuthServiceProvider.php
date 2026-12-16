@@ -2,8 +2,12 @@
 
 namespace App\Providers;
 
-// use Illuminate\Support\Facades\Gate;
+use App\Auth\ApotekUserProvider;
+use App\Models\Pengguna;
+use App\Services\PermissionService;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -21,6 +25,14 @@ class AuthServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        $this->registerPolicies();
+
+        Auth::provider('apotek', function ($app, array $config) {
+            return new ApotekUserProvider($app['hash'], $config['model']);
+        });
+
+        Gate::define('apotek-permission', function (Pengguna $user, string $object, string $action): bool {
+            return app(PermissionService::class)->allows($user, $object, $action);
+        });
     }
 }

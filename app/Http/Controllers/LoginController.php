@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 
 class LoginController extends Controller
 {
@@ -14,31 +15,24 @@ class LoginController extends Controller
         ]);
     }
 
-    public function authenticateBackend(Request $request)
+    public function authenticateBackend(LoginRequest $request)
     {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
-        ]);
-        if (Auth::attempt($credentials)) {
-            if (Auth::user()->status == 0) {
-                Auth::logout();
-
-                return back()->with('error', 'User belum aktif');
-            }
+        if (Auth::attempt($request->only('username', 'password'))) {
             $request->session()->regenerate();
 
             return redirect()->intended(route('backend.beranda'));
         }
 
-        return back()->with('error', 'Login Gagal');
+        return back()
+            ->withErrors(['username' => 'Username atau password tidak valid.'])
+            ->onlyInput('username');
     }
 
-    public function logoutBackend()
+    public function logoutBackend(Request $request)
     {
         Auth::logout();
-        request()->session()->invalidate();
-        request()->session()->regenerateToken();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return redirect(route('backend.login'));
     }

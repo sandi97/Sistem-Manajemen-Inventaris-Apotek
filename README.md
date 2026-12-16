@@ -7,6 +7,48 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Database lokal apotek
+
+Konfigurasikan koneksi MariaDB/MySQL melalui `.env` dan pastikan `DB_DATABASE`
+menunjuk ke database development atau test yang tepat sebelum menjalankan
+perintah Artisan.
+
+Pada database lokal kosong, jalankan migration dan seed satu kali:
+
+```bash
+php artisan migrate --seed
+```
+
+Untuk tes skema dari awal, gunakan hanya database test disposable:
+
+```bash
+php artisan migrate:fresh --seed
+```
+
+`migrate:fresh` menghapus semua tabel pada database yang dipilih. Jangan
+menjalankannya pada database berisi data atau production; verifikasi
+`DB_DATABASE` dan siapkan backup sebelum operasi yang menghapus data. Seeder
+memasukkan data contoh, jadi jangan jalankan berulang kali pada database yang
+sudah terisi. Migration trigger memerlukan MariaDB/MySQL, bukan SQLite.
+
+Pada database yang sudah berisi migration sebelumnya, jalankan perintah ini
+untuk menerapkan permission master data Phase 3; perintah ini tidak menghapus
+data:
+
+```bash
+php artisan migrate
+```
+
+Apoteker mengelola obat, pembelian mengelola pemasok, dan gudang mengelola
+lokasi serta membaca persediaan batch. Kasir hanya dapat membaca katalog obat
+tanpa `harga_beli`. Master data tidak menyediakan aksi hapus, dan stok batch
+hanya dapat berubah melalui transaksi/koreksi yang sah.
+
+Login apotek menggunakan `username`. Akun impor memvalidasi hash legacy
+`SHA-256(password + salt)`; setelah login berhasil, hash ditingkatkan ke hash
+Laravel dan `salt` dikosongkan. Dump/Seeder tidak menyimpan password plaintext,
+jadi gunakan password akun yang sebenarnya.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

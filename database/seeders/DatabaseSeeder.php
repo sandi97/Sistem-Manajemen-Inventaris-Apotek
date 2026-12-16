@@ -3,8 +3,8 @@
 namespace Database\Seeders;
 
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
 use App\Models\User;
+use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -13,6 +13,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->call(ApotekSeeder::class);
+
         User::create([
             'nama' => 'Administrator',
             'email' => 'admin@admin.com',
@@ -20,8 +22,8 @@ class DatabaseSeeder extends Seeder
             'status' => 1,
             'hp' => '0812345678901',
             'password' => bcrypt('P@55word'),
-            ]);
-        #untuk record berikutnya silahkan, beri nilai berbeda pada nilai: nama, email, hp dengan nilai masing-masing anggota kelompok
+        ]);
+
         User::create([
             'nama' => 'Joshua Graham',
             'email' => 'joshuagraham@admin.com',
@@ -29,6 +31,6 @@ class DatabaseSeeder extends Seeder
             'status' => 1,
             'hp' => '081234567892',
             'password' => bcrypt('P@55word'),
-            ]);
+        ]);
     }
 }
