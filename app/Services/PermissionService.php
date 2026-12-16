@@ -17,6 +17,7 @@ class PermissionService
         'laporan_penjualan',
         'laporan_persediaan',
         'lokasi_penyimpanan',
+        'log_aktivitas',
         'obat',
         'obat_keluar',
         'obat_masuk',

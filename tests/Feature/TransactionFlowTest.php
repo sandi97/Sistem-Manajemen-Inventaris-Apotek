@@ -381,6 +381,208 @@ class TransactionFlowTest extends TestCase
         $this->assertSame(1, DB::table('log_aktivitas')->count());
     }
 
+    public function test_inventory_dashboard_and_report_are_permission_scoped_and_filtered(): void
+    {
+        $warehouse = $this->createUser('gudang', [['batch_obat', 'SELECT']]);
+        $cashier = $this->createUser('kasir', [['obat', 'SELECT']]);
+        $medicine = $this->createMedicine();
+        $otherMedicine = $this->createMedicine('TEST-002', 'Obat Kedua');
+        $location = $this->createLocation();
+        $otherLocation = LokasiPenyimpanan::create([
+            'kode_lokasi' => 'RAK-UJI-2',
+            'nama_lokasi' => 'Rak Uji 2',
+        ]);
+        $nearBatch = $this->createBatch($medicine, $location, 'INV-NEAR', 5);
+        $nearBatch->update(['tanggal_kedaluwarsa' => now()->addDays(30)->toDateString()]);
+        $this->createBatch($otherMedicine, $otherLocation, 'INV-FAR', 0);
+
+        $this->actingAs($warehouse)
+            ->get(route('backend.laporan.persediaan', [
+                'q' => 'TEST-001',
+                'id_lokasi' => $location->id_lokasi,
+                'kedaluwarsa' => 'mendekati',
+                'kondisi_stok' => 'cukup',
+            ]))
+            ->assertOk()
+            ->assertSee('INV-NEAR')
+            ->assertDontSee('INV-FAR')
+            ->assertDontSee('3000.00');
+
+        $this->get(route('backend.beranda'))
+            ->assertOk()
+            ->assertSee('Stok per Batch dan Lokasi')
+            ->assertSee('INV-NEAR')
+            ->assertSee('Obat Kedua');
+
+        $this->actingAs($cashier)
+            ->get(route('backend.laporan.persediaan'))
+            ->assertForbidden();
+        $this->get(route('backend.beranda'))
+            ->assertOk()
+            ->assertSee('Dashboard stok tidak tersedia')
+            ->assertDontSee('INV-NEAR');
+    }
+
+    public function test_transaction_reports_filter_inclusive_dates_scope_roles_and_hide_purchase_prices(): void
+    {
+        $owner = $this->createUser('pemilik', [
+            ['laporan_penerimaan', 'SELECT'],
+            ['laporan_penjualan', 'SELECT'],
+        ]);
+        $purchasing = $this->createUser('pembelian', [
+            ['obat_masuk', 'SELECT'],
+            ['detail_obat_masuk', 'SELECT'],
+        ]);
+        $warehouse = $this->createUser('gudang', [
+            ['obat_masuk', 'INSERT'],
+            ['detail_obat_masuk', 'INSERT'],
+        ]);
+        $otherWarehouse = $this->createUser('gudang-lain', [
+            ['obat_masuk', 'INSERT'],
+            ['detail_obat_masuk', 'INSERT'],
+        ]);
+        $cashier = $this->createUser('kasir', [
+            ['obat', 'SELECT'],
+            ['obat_keluar', 'INSERT'],
+            ['detail_obat_keluar', 'INSERT'],
+        ]);
+        $otherCashier = $this->createUser('kasir-lain', [
+            ['obat', 'SELECT'],
+            ['obat_keluar', 'INSERT'],
+            ['detail_obat_keluar', 'INSERT'],
+        ]);
+        $medicine = $this->createMedicine();
+        $supplier = $this->createSupplier();
+        $location = $this->createLocation();
+        $batch = $this->createBatch($medicine, $location, 'REPORT-BATCH', 100);
+
+        $this->insertIncomingReportRecord(
+            $warehouse,
+            $supplier,
+            $batch,
+            'IN-REPORT-001',
+            '2026-12-10 23:59:59',
+            2,
+            '3000.00'
+        );
+        $this->insertIncomingReportRecord(
+            $otherWarehouse,
+            $supplier,
+            $batch,
+            'IN-REPORT-002',
+            '2026-12-11 00:00:00',
+            3,
+            '6500.00'
+        );
+
+        $dateFilter = ['dari' => '2026-12-10', 'sampai' => '2026-12-10'];
+        $this->actingAs($owner)
+            ->get(route('backend.laporan.penerimaan', $dateFilter))
+            ->assertOk()
+            ->assertSee('IN-REPORT-001')
+            ->assertDontSee('IN-REPORT-002')
+            ->assertDontSee('Total Pembelian')
+            ->assertDontSee('6.000,00');
+
+        $this->actingAs($purchasing)
+            ->get(route('backend.laporan.penerimaan', $dateFilter))
+            ->assertOk()
+            ->assertSee('IN-REPORT-001')
+            ->assertSee('Total Pembelian')
+            ->assertSee('6.000,00');
+
+        $this->actingAs($warehouse)
+            ->get(route('backend.laporan.penerimaan'))
+            ->assertOk()
+            ->assertSee('IN-REPORT-001')
+            ->assertDontSee('IN-REPORT-002')
+            ->assertDontSee('Total Pembelian');
+
+        $this->insertSaleReportRecord($cashier, $batch, 'OUT-REPORT-001', '2026-12-10 23:59:59');
+        $this->insertSaleReportRecord($otherCashier, $batch, 'OUT-REPORT-002', '2026-12-11 00:00:00');
+        $this->actingAs($owner)
+            ->get(route('backend.laporan.penjualan', $dateFilter))
+            ->assertOk()
+            ->assertSee('OUT-REPORT-001')
+            ->assertDontSee('OUT-REPORT-002')
+            ->assertDontSee('3000.00');
+
+        $this->actingAs($cashier)
+            ->get(route('backend.laporan.penjualan'))
+            ->assertOk()
+            ->assertSee('OUT-REPORT-001')
+            ->assertDontSee('OUT-REPORT-002')
+            ->assertDontSee('3000.00');
+
+        for ($index = 0; $index < 21; $index++) {
+            $this->insertSaleReportRecord(
+                $cashier,
+                $batch,
+                sprintf('OUT-PAGE-%02d', $index),
+                '2026-12-01 10:00:00'
+            );
+        }
+
+        $this->get(route('backend.laporan.penjualan', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('OUT-PAGE-00');
+    }
+
+    public function test_correction_report_is_scoped_and_audit_is_read_only_for_its_authorized_role(): void
+    {
+        $warehouse = $this->createUser('gudang', [['koreksi_stok', 'INSERT']]);
+        $otherWarehouse = $this->createUser('gudang-lain', [['koreksi_stok', 'INSERT']]);
+        $pharmacist = $this->createUser('apoteker', [['koreksi_stok', 'UPDATE']]);
+        $technical = $this->createUser('teknis', [['log_aktivitas', 'SELECT']]);
+        $cashier = $this->createUser('kasir', [['obat', 'SELECT']]);
+        $medicine = $this->createMedicine();
+        $location = $this->createLocation();
+        $batch = $this->createBatch($medicine, $location, 'AUDIT-BATCH', 9);
+        $firstCorrectionId = $this->insertCorrectionReportRecord(
+            $warehouse,
+            $batch,
+            8,
+            'diajukan',
+            '2026-12-10 12:00:00'
+        );
+        $this->insertCorrectionReportRecord(
+            $otherWarehouse,
+            $batch,
+            7,
+            'ditolak',
+            '2026-12-11 12:00:00'
+        );
+
+        $this->actingAs($warehouse)
+            ->get(route('backend.laporan.koreksi'))
+            ->assertOk()
+            ->assertSee('AUDIT-BATCH')
+            ->assertSee('Hasil koreksi 8')
+            ->assertDontSee('Hasil koreksi 7');
+        $this->actingAs($pharmacist)
+            ->get(route('backend.laporan.koreksi', ['status' => 'diajukan']))
+            ->assertOk()
+            ->assertSee('Hasil koreksi 8')
+            ->assertDontSee('Hasil koreksi 7');
+
+        $this->actingAs($technical)
+            ->get(route('backend.audit.index', [
+                'dari' => today()->toDateString(),
+                'sampai' => today()->toDateString(),
+                'objek' => 'koreksi_stok',
+            ]))
+            ->assertOk()
+            ->assertSee('AJUKAN_KOREKSI')
+            ->assertDontSee('KOREKSI_DITOLAK');
+
+        $this->actingAs($cashier)
+            ->get(route('backend.audit.index'))
+            ->assertForbidden();
+        $this->post(route('backend.audit.index'), [])->assertMethodNotAllowed();
+        $this->assertSame(2, DB::table('log_aktivitas')->count());
+        $this->assertDatabaseHas('koreksi_stok', ['id_koreksi' => $firstCorrectionId]);
+    }
+
     private function createUser(string $roleName, array $permissions): Pengguna
     {
         $roleId = DB::table('peran')->insertGetId([
@@ -442,6 +644,70 @@ class TransactionFlowTest extends TestCase
             'id_lokasi' => $location->id_lokasi,
             'jumlah_stok' => $stock,
         ]);
+    }
+
+    private function insertIncomingReportRecord(
+        Pengguna $user,
+        Pemasok $supplier,
+        BatchObat $batch,
+        string $number,
+        string $date,
+        int $quantity,
+        string $purchasePrice
+    ): void {
+        $incomingId = DB::table('obat_masuk')->insertGetId([
+            'no_transaksi' => $number,
+            'tanggal' => $date,
+            'id_pemasok' => $supplier->id_pemasok,
+            'id_pengguna' => $user->id_pengguna,
+        ], 'id_masuk');
+
+        DB::table('detail_obat_masuk')->insert([
+            'id_masuk' => $incomingId,
+            'id_batch' => $batch->id_batch,
+            'jumlah' => $quantity,
+            'harga_beli' => $purchasePrice,
+        ]);
+    }
+
+    private function insertSaleReportRecord(
+        Pengguna $user,
+        BatchObat $batch,
+        string $number,
+        string $date
+    ): void {
+        $outgoingId = DB::table('obat_keluar')->insertGetId([
+            'no_transaksi' => $number,
+            'tanggal' => $date,
+            'tujuan_pengeluaran' => 'penjualan',
+            'id_pengguna' => $user->id_pengguna,
+        ], 'id_keluar');
+
+        DB::table('detail_obat_keluar')->insert([
+            'id_keluar' => $outgoingId,
+            'id_batch' => $batch->id_batch,
+            'jumlah' => 1,
+            'harga_jual' => '4500.00',
+        ]);
+    }
+
+    private function insertCorrectionReportRecord(
+        Pengguna $user,
+        BatchObat $batch,
+        int $newStock,
+        string $status,
+        string $requestedAt
+    ): int {
+        return DB::table('koreksi_stok')->insertGetId([
+            'id_batch' => $batch->id_batch,
+            'jumlah_baru' => $newStock,
+            'alasan' => 'Hasil koreksi '.$newStock,
+            'diajukan_oleh' => $user->id_pengguna,
+            'tgl_pengajuan' => $requestedAt,
+            'status' => $status,
+            'disetujui_oleh' => null,
+            'tgl_persetujuan' => null,
+        ], 'id_koreksi');
     }
 
     private function createStockAndLogTriggers(): void
@@ -566,7 +832,7 @@ class TransactionFlowTest extends TestCase
         Schema::create('log_aktivitas', function (Blueprint $table) {
             $table->increments('id_log');
             $table->unsignedInteger('id_pengguna')->nullable();
-            $table->timestamp('waktu')->nullable();
+            $table->timestamp('waktu')->useCurrent();
             $table->string('tindakan', 30);
             $table->string('objek', 50);
             $table->string('hasil', 20)->default('berhasil');

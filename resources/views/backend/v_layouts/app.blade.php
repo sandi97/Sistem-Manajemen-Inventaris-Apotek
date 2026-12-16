@@ -238,6 +238,46 @@ waves-dark sidebar-link"
                                 </a>
                             </li>
                         @endcan
+                        @can('apotek-report-persediaan')
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link"
+                                    href="{{ route('backend.laporan.persediaan') }}" aria-expanded="false">
+                                    <i class="mdi mdi-chart-bar"></i><span class="hide-menu">Laporan Persediaan</span>
+                                </a>
+                            </li>
+                        @endcan
+                        @can('apotek-report-penerimaan')
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link"
+                                    href="{{ route('backend.laporan.penerimaan') }}" aria-expanded="false">
+                                    <i class="mdi mdi-chart-line"></i><span class="hide-menu">Laporan Penerimaan</span>
+                                </a>
+                            </li>
+                        @endcan
+                        @can('apotek-report-penjualan')
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link"
+                                    href="{{ route('backend.laporan.penjualan') }}" aria-expanded="false">
+                                    <i class="mdi mdi-chart-areaspline"></i><span class="hide-menu">Laporan Penjualan</span>
+                                </a>
+                            </li>
+                        @endcan
+                        @can('apotek-report-koreksi')
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link"
+                                    href="{{ route('backend.laporan.koreksi') }}" aria-expanded="false">
+                                    <i class="mdi mdi-chart-timeline"></i><span class="hide-menu">Laporan Koreksi</span>
+                                </a>
+                            </li>
+                        @endcan
+                        @can('apotek-report-audit')
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link"
+                                    href="{{ route('backend.audit.index') }}" aria-expanded="false">
+                                    <i class="mdi mdi-clipboard-text"></i><span class="hide-menu">Audit Aktivitas</span>
+                                </a>
+                            </li>
+                        @endcan
                         @can('viewAny', \App\Models\ObatKeluar::class)
                             <li class="sidebar-item">
                                 <a class="sidebar-link waves-effect waves-dark sidebar-link"

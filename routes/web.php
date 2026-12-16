@@ -4,6 +4,7 @@ use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\BatchObatController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\KoreksiStokController;
+use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\LokasiController;
 use App\Http\Controllers\ObatKeluarController;
 use App\Http\Controllers\ObatMasukController;
@@ -152,4 +153,20 @@ Route::middleware(['auth', 'account.active'])->prefix('backend')->name('backend.
         ->name('koreksi-stok.decide');
     Route::get('koreksi-stok/{koreksiStok}', [KoreksiStokController::class, 'show'])
         ->name('koreksi-stok.show');
+
+    Route::get('laporan/persediaan', [LaporanController::class, 'persediaan'])
+        ->middleware('can:apotek-report-persediaan')
+        ->name('laporan.persediaan');
+    Route::get('laporan/penerimaan', [LaporanController::class, 'penerimaan'])
+        ->middleware('can:apotek-report-penerimaan')
+        ->name('laporan.penerimaan');
+    Route::get('laporan/penjualan', [LaporanController::class, 'penjualan'])
+        ->middleware('can:apotek-report-penjualan')
+        ->name('laporan.penjualan');
+    Route::get('laporan/koreksi-stok', [LaporanController::class, 'koreksi'])
+        ->middleware('can:apotek-report-koreksi')
+        ->name('laporan.koreksi');
+    Route::get('audit', [LaporanController::class, 'audit'])
+        ->middleware('can:apotek-report-audit')
+        ->name('audit.index');
 });
