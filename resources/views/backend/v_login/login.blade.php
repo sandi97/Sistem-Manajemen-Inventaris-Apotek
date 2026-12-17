@@ -10,7 +10,7 @@
     <meta name="author" content="">
     <!-- Favicon icon -->
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('image/icon_univ_bsi.png') }}">
-    <title>Sistem Inventaris Apotek</title>
+    <title>Sistem Manajemen Inventaris Apotek</title>
     <!-- Custom CSS -->
     <link href="{{ asset('backend/dist/css/style.min.css') }}" rel="stylesheet">
     <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
@@ -44,6 +44,7 @@ bg-dark">
                 <div id="loginform">
                     <div class="text-center p-t-20 p-b-20">
                         <span class="db"><img src="{{ asset('image/logo.png') }}" alt="logo" /></span>
+                        <h5 class="text-white mt-3 mb-0">Sistem Manajemen Inventaris Apotek</h5>
                     </div>
                     <!-- Form -->
                     <!-- error -->
