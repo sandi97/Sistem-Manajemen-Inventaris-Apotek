@@ -13,7 +13,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(ApotekSeeder::class);
+        $this->call([
+            ApotekSeeder::class,
+            RoleAccountsSeeder::class,
+            MockDataSeeder::class,
+        ]);
 
         User::create([
             'nama' => 'Administrator',

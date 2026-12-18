@@ -9,7 +9,7 @@
     <meta name="description" content="">
     <meta name="author" content="">
     <!-- Favicon icon -->
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('image/icon_univ_bsi.png') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('image/logo-icon.png') }}">
     <title>Sistem Manajemen Inventaris Apotek</title>
     <!-- Custom CSS -->
     <link rel="stylesheet" type="text/css" href="{{ asset('backend/extralibs/multicheck/multicheck.css') }}">
@@ -54,7 +54,7 @@
                         <b class="logo-icon p-l-10">
                             <!--You can put here icon as well // <i class="wi wisunset"></i> //-->
                             <!-- Dark Logo icon -->
-                            <img src="{{ asset('image/icon_univ_bsi.png') }}" alt="Sistem Manajemen Inventaris Apotek" class="light-logo" />
+                            <img src="{{ asset('image/logo-icon.png') }}" alt="Sistem Manajemen Inventaris Apotek" class="light-logo" style="width: 34px; height: 34px; border-radius: 8px; object-fit: contain; background: #ffffff; padding: 2px;" />
                         </b>
                         <!--End Logo icon -->
                         <!-- Logo text -->
