@@ -56,17 +56,42 @@ bg-dark">
                         </div>
                     @endif
                     <!-- errorEnd -->
-                    <form class="form-horizontal m-t-20" id="loginform" action="{{ route('backend.login') }}"
+                    <form class="form-horizontal m-t-20" id="backend-login-form" action="{{ route('backend.login') }}"
                         method="post">
                         @csrf
                         <div class="row p-b-30">
                             <div class="col-12">
+                                @if (app()->environment(['local', 'testing']))
+                                    @php
+                                        $demoAccounts = [
+                                            ['role' => 'Pemilik', 'username' => 'pemilik', 'password' => 'Pemilik@12345'],
+                                            ['role' => 'Apoteker', 'username' => 'apoteker', 'password' => 'Apoteker@1234'],
+                                            ['role' => 'Gudang', 'username' => 'gudang', 'password' => 'Gudang@12345'],
+                                            ['role' => 'Pembelian', 'username' => 'pembelian', 'password' => 'Pembelian@123'],
+                                            ['role' => 'Kasir', 'username' => 'kasir', 'password' => 'Kasir@123456'],
+                                            ['role' => 'Teknis', 'username' => 'teknis', 'password' => 'Teknis@12345'],
+                                        ];
+                                    @endphp
+                                    <div class="form-group mb-3">
+                                        <label for="pilih-akun" class="text-light small mb-1">Pilih Akun (Uji Coba)</label>
+                                        <select id="pilih-akun" class="form-control form-control-lg">
+                                            <option value="">-- Pilih Akun --</option>
+                                            @foreach ($demoAccounts as $account)
+                                                <option value="{{ $account['username'] }}"
+                                                    data-username="{{ $account['username'] }}"
+                                                    data-password="{{ $account['password'] }}">
+                                                    {{ $account['role'] }} ({{ $account['username'] }})
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @endif
                                 <div class="input-group mb-3">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text bg-success textwhite" id="basic-addon1"><i
                                                 class="ti-user"></i></span>
                                     </div>
-                                    <input type="text" name="username" value="{{ old('username') }}"
+                                    <input type="text" id="username" name="username" value="{{ old('username') }}"
                                         class="form-control form-control-lg @error('username') is-invalid
 @enderror"
                                         placeholder="Masukkan username" aria-label="Username"
@@ -82,10 +107,9 @@ bg-dark">
                                         <span class="input-group-text bg-warning textwhite" id="basic-addon2"><i
                                                 class="ti-pencil"></i></span>
                                     </div>
-                                    <input type="password" name="password"
+                                    <input type="password" id="password" name="password"
                                         class="form-control form-control-lg @error('password') is-invalid @enderror"
-                                        placeholder="Masukkan
-Password" aria-label="Password"
+                                        placeholder="Masukkan Password" aria-label="Password"
                                         aria-describedby="basic-addon1">
                                     @error('password')
                                         <span class="invalid-feedback alert-danger" role="alert">
@@ -137,6 +161,22 @@ Password" aria-label="Password"
     <script>
         $('[data-toggle="tooltip"]').tooltip();
         $(".preloader").fadeOut();
+
+        (function () {
+            var accountSelect = document.getElementById('pilih-akun');
+            var usernameInput = document.getElementById('username');
+            var passwordInput = document.getElementById('password');
+
+            if (!accountSelect || !usernameInput || !passwordInput) {
+                return;
+            }
+
+            accountSelect.addEventListener('change', function () {
+                var selected = accountSelect.options[accountSelect.selectedIndex];
+                usernameInput.value = selected ? (selected.getAttribute('data-username') || '') : '';
+                passwordInput.value = selected ? (selected.getAttribute('data-password') || '') : '';
+            });
+        })();
     </script>
 </body>
 
