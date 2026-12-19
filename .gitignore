@@ -10,6 +10,7 @@
 .env.production
 PLAN.md
 AGENT.md
+README02.md
 .phpunit.result.cache
 Homestead.json
 Homestead.yaml
