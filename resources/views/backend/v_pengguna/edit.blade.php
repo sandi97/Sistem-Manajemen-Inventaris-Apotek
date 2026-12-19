@@ -1,7 +1,7 @@
 @extends('backend.v_layouts.app')
 @section('content')
     <div class="card">
-        <form action="{{ route('backend.pengguna.update', $pengguna) }}" method="post">
+        <form action="{{ route('backend.pengguna.update', $pengguna) }}" method="post" enctype="multipart/form-data">
             @csrf
             @method('put')
             <div class="card-body">
@@ -20,6 +20,34 @@
                     <input id="username" name="username" value="{{ old('username', $pengguna->username) }}"
                         class="form-control @error('username') is-invalid @enderror" required maxlength="50">
                     @error('username')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email (opsional)</label>
+                    <input id="email" name="email" type="email" value="{{ old('email', $pengguna->email) }}"
+                        class="form-control @error('email') is-invalid @enderror" maxlength="100">
+                    @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label for="no_hp">No. HP (opsional)</label>
+                    <input id="no_hp" name="no_hp" type="text" value="{{ old('no_hp', $pengguna->no_hp) }}"
+                        class="form-control @error('no_hp') is-invalid @enderror" maxlength="20">
+                    @error('no_hp')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label for="foto">Foto Profil (opsional; jpeg/jpg/png/gif, maks 1 MB)</label>
+                    @if ($pengguna->foto && file_exists(public_path('storage/img-user/'.$pengguna->foto)))
+                        <div class="mb-2">
+                            <img src="{{ asset('storage/img-user/'.$pengguna->foto) }}"
+                                alt="{{ $pengguna->nama_pengguna }}" class="img-thumbnail"
+                                style="width: 100px; height: 100px; object-fit: cover;">
+                        </div>
+                    @endif
+                    <input id="foto" name="foto" type="file" accept="image/jpeg,image/png,image/gif"
+                        class="form-control @error('foto') is-invalid @enderror">
+                    @error('foto')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
 
                 <div class="form-group">

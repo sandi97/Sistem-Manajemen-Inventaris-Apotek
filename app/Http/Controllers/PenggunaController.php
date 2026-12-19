@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\ImageHelper;
 use App\Http\Requests\Pengguna\StorePenggunaRequest;
 use App\Http\Requests\Pengguna\UpdatePenggunaRequest;
 use App\Models\Pengguna;
@@ -33,9 +34,17 @@ class PenggunaController extends Controller
     {
         $validated = $request->validated();
 
+        $foto = null;
+        if ($request->hasFile('foto')) {
+            $foto = $this->uploadFoto($request->file('foto'));
+        }
+
         Pengguna::create([
             'nama_pengguna' => $validated['nama_pengguna'],
             'username' => $validated['username'],
+            'email' => $validated['email'] ?? null,
+            'no_hp' => $validated['no_hp'] ?? null,
+            'foto' => $foto,
             'id_peran' => $validated['id_peran'],
             'status_akun' => $validated['status_akun'],
             'password_hash' => Hash::make($validated['password']),
@@ -91,9 +100,23 @@ class PenggunaController extends Controller
         $pengguna->fill([
             'nama_pengguna' => $validated['nama_pengguna'],
             'username' => $validated['username'],
+            'email' => $validated['email'] ?? null,
+            'no_hp' => $validated['no_hp'] ?? null,
             'id_peran' => $validated['id_peran'],
             'status_akun' => $validated['status_akun'],
         ]);
+
+        if ($request->hasFile('foto')) {
+            $oldFoto = $pengguna->foto;
+            $pengguna->foto = $this->uploadFoto($request->file('foto'));
+
+            if ($oldFoto) {
+                $oldPath = public_path('storage/img-user/'.$oldFoto);
+                if (is_file($oldPath)) {
+                    @unlink($oldPath);
+                }
+            }
+        }
 
         if (! empty($validated['password'])) {
             $pengguna->password_hash = Hash::make($validated['password']);
@@ -104,5 +127,14 @@ class PenggunaController extends Controller
 
         return redirect()->route('backend.pengguna.index')
             ->with('success', 'Data pengguna berhasil diperbarui.');
+    }
+
+    private function uploadFoto($file): string
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+        $fileName = date('YmdHis').'_'.uniqid().'.'.$extension;
+        ImageHelper::uploadAndResize($file, 'storage/img-user/', $fileName, 385, 400);
+
+        return $fileName;
     }
 }

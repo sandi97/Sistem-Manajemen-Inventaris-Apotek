@@ -27,6 +27,9 @@ class UpdatePenggunaRequest extends FormRequest
                 'max:50',
                 Rule::unique('pengguna', 'username')->ignore($ignoreId, 'id_pengguna'),
             ],
+            'email' => ['nullable', 'email', 'max:100'],
+            'no_hp' => ['nullable', 'string', 'max:20'],
+            'foto' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif', 'max:1024'],
             'id_peran' => ['required', 'integer', 'exists:peran,id_peran'],
             'status_akun' => ['required', 'in:aktif,nonaktif'],
             'password' => [
@@ -34,6 +37,15 @@ class UpdatePenggunaRequest extends FormRequest
                 'confirmed',
                 Password::min(12)->letters()->mixedCase()->numbers()->symbols(),
             ],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'foto.image' => 'Format gambar gunakan file dengan ekstensi jpeg, jpg, png, atau gif.',
+            'foto.mimes' => 'Format gambar gunakan file dengan ekstensi jpeg, jpg, png, atau gif.',
+            'foto.max' => 'Ukuran file gambar maksimal adalah 1024 KB.',
         ];
     }
 }

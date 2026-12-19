@@ -136,9 +136,16 @@ sidebartoggler waves-effect waves-light" href="javascript:void(0)"
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle text-muted waves-effect waves-dark pro-pic"
                                 href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                <span class="rounded-circle bg-info text-white p-2">
-                                    {{ strtoupper(substr(Auth::user()->nama_pengguna, 0, 1)) }}
-                                </span>
+                                @if (Auth::user()->foto && file_exists(public_path('storage/img-user/'.Auth::user()->foto)))
+                                    <img src="{{ asset('storage/img-user/'.Auth::user()->foto) }}"
+                                        alt="{{ Auth::user()->nama_pengguna }}" class="rounded-circle"
+                                        style="width: 34px; height: 34px; object-fit: cover;">
+                                @else
+                                    <span class="rounded-circle bg-info text-white d-inline-flex align-items-center justify-content-center"
+                                        style="width: 34px; height: 34px; line-height: 1; font-weight: 600; font-size: 14px;">
+                                        {{ strtoupper(substr(Auth::user()->nama_pengguna, 0, 1)) }}
+                                    </span>
+                                @endif
                             </a>
                             <div class="dropdown-menu dropdown-menu-right user-dd animated">
                                 <span class="dropdown-item-text">{{ Auth::user()->nama_pengguna }}</span>
